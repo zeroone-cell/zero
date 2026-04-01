@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جحيم الباحة | المشهد الأول</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Amiri:wght@700&display=swap');
+        
+        :root {
+            --noir-black: #050505;
+            --noir-white: #ffffff;
+            --accent-red: #8b0000;
+        }
+
+        body {
+            background-color: var(--noir-black);
+            color: var(--noir-white);
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .monospace { font-family: 'Courier Prime', monospace; }
+
+        .noir-card {
+            border: 4px solid #fff;
+            box-shadow: 10px 10px 0px #1a1a1a;
+            background: rgba(0,0,0,0.98);
+        }
+
+        .speaker-header {
+            font-family: 'Amiri', serif;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: inline-block;
+            padding: 0 10px;
+            border-right: 5px solid;
+        }
+
+        .dialogue-text {
+            font-size: 1.3rem;
+            line-height: 1.8;
+            margin-top: 10px;
+        }
+
+        .meshal-style { border-color: #fff; color: #fff; font-weight: bold; }
+        .lulu-style { border-color: #a1a1aa; color: #a1a1aa; font-style: italic; }
+        .abdullah-style { border-color: #fbbf24; color: #fbbf24; }
+        .sadeem-style { border-color: #ef4444; color: #ef4444; font-weight: 900; }
+        .iman-style { border-color: #10b981; color: #10b981; }
+        .maya-style { border-color: #a855f7; color: #a855f7; }
+        .zero-style { border-color: #3b82f6; color: #3b82f6; }
+
+        .image-container {
+            width: 100%;
+            max-width: 800px;
+            background: #111;
+            border: 4px solid #fff;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        #current-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: contain;
+            transition: opacity 0.3s;
+        }
+
+        .hidden-el { display: none !important; }
+
+        .page-transition {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .fade-out { opacity: 0; transform: translateY(10px); }
+        .fade-in { opacity: 1; transform: translateY(0); }
+
+        .puzzle-box { border: 4px dashed #fff; padding: 30px; background: #000; margin-top: 20px; }
+
+        #music-toggle {
+            background: white; color: black;
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- شريط الأدوات العلوي -->
+    <div id="top-bar" class="fixed top-0 left-0 right-0 z-[50] bg-black/90 border-b border-zinc-800 p-3 flex justify-between items-center px-6">
+        <div class="flex items-center gap-4">
+            <div id="music-toggle" onclick="toggleMusic()">
+                <svg id="music-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            </div>
+            <div class="hidden-el" id="admin-trigger">
+                <button onclick="toggleAdminView()" class="bg-red-700 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-white">إدارة سعود</button>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+            <span class="text-[10px] text-zinc-500 monospace uppercase hidden md:block">هوية المحقق (ID):</span>
+            <input type="text" id="user-name-input" oninput="updateIdentity()" placeholder="ادخل لقبك هنا..." 
+                   class="bg-zinc-900 border border-zinc-700 text-white text-xs p-1 px-3 w-32 md:w-48 outline-none focus:border-white transition-all text-center">
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي للتحقيق -->
+    <div id="app-content" class="max-w-6xl mx-auto py-20 px-6 text-center">
+        <audio id="bg-music" loop><source src="https://files.catbox.moe/f7w3qy.mp4" type="audio/mpeg"></audio>
+        
+        <div class="flex justify-between items-end mb-6 border-b-2 border-zinc-900 pb-4">
+            <div class="text-right">
+                <h2 id="scene-title" class="text-3xl font-black text-white uppercase italic">المشهد</h2>
+                <p id="page-indicator" class="text-xs text-zinc-500 monospace mt-1 uppercase tracking-widest">Case #86 - Progress</p>
+            </div>
+            <div class="text-left">
+                <div id="page-count" class="text-3xl font-black monospace">01 / 51</div>
+            </div>
+        </div>
+
+        <div id="story-container" class="page-transition fade-in text-right">
+            <div class="image-container noir-card">
+                <img id="current-img" src="" alt="Investigation Scene" onerror="this.src='https://placehold.co/800x450/000/fff?text=FILE_DECRYPTING...'">
+            </div>
+
+            <div id="dialogue-box" class="p-8 bg-zinc-950 border-r-8 border-white min-h-[180px] shadow-2xl mx-auto max-w-[800px]"></div>
+            
+            <div id="puzzle-area" class="hidden-el puzzle-box text-center mx-auto max-w-[800px]">
+                <h3 class="text-white text-xl font-black mb-4 uppercase tracking-widest">● فك التشفير مطلوب ●</h3>
+                <p id="puzzle-hint-text" class="text-yellow-500 text-sm mb-6 italic leading-relaxed px-4 text-center"></p>
+                <input type="text" id="puzzle-input-field" class="bg-black border-4 border-white p-4 text-center text-2xl w-full max-w-md mb-6 uppercase monospace text-white" placeholder="أدخل الإجابة هنا...">
+                <br><button onclick="checkPuzzle()" class="bg-white text-black px-12 py-3 font-black text-lg hover:bg-zinc-200 transition-all uppercase">تأكيد الرمز</button>
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center mt-10 max-w-[800px] mx-auto pb-10">
+            <button id="btn-back" onclick="prevPage()" class="text-zinc-600 hover:text-white font-bold transition-all text-sm uppercase tracking-widest">&larr; الملف السابق</button>
+            <button id="btn-next" onclick="nextPage()" class="bg-white text-black px-16 py-4 font-black text-2xl hover:bg-zinc-200 transition-all shadow-xl">التالي &rarr;</button>
+        </div>
+    </div>
+
+    <!-- سجل الأوائل (لوحة سعود) -->
+    <div id="admin-modal" class="hidden-el fixed inset-0 z-[100] bg-black/98 p-10 overflow-y-auto">
+        <div class="max-w-2xl mx-auto border-4 border-white p-10 text-right">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-black uppercase">سجل المحقق سعود</h2>
+                <button onclick="toggleAdminView()" class="text-red-500 font-bold uppercase border border-red-500 px-2 py-1">إغلاق [X]</button>
+            </div>
+            <div class="mb-10 p-6 bg-zinc-900 border-r-4 border-red-600 shadow-inner italic text-center">
+                <p class="text-zinc-500 text-xs uppercase mb-1">إجمالي زوار الفصل الخامس</p>
+                <h3 id="stat-visitors" class="text-5xl font-black monospace text-white">0</h3>
+            </div>
+            <h3 class="font-bold border-b border-zinc-800 mb-4 pb-2 uppercase tracking-widest text-zinc-400">من حلو اللغز الأول بالترتيب:</h3>
+            <div id="finishers-list" class="space-y-3 monospace text-sm text-right"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = JSON.parse(__firebase_config);
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const appId = 'saud-noir-v5-direct'; 
+
+        let currentUser = "زائر مجهول";
+        let currentPage = 0;
+        let isMuted = true;
+        let solvedPuzzles = new Set();
+
+        const getChar = (name, style, text) => `<div class="speaker-header ${style}">${name}</div><div class="dialogue-text ${style}">${text}</div>`;
+
+        const storyData = [
+            { 
+                scene: "1: فك الأصفاد", 
+                img: "https://i.postimg.cc/RFrxF1pj/1.jpg", 
+                text: getChar("مشعل", "meshal-style", "قلتلك يا لولو انتبهي لنفسك وابعدي عن سديم.. والآن لو تطيعين شوري ودي إنك تروحين الرياض لأني مازلت أحتاجك في مهمة.") + "<br>" + 
+                      getChar("لولو", "lulu-style", "طيب بس ترى ما كان يحتاج كل ذا البوكس.. ما شفت يدك وش كبرها يالخباز؟ الله يسامحك بس.") + "<br>" + 
+                      getChar("مشعل", "meshal-style", "اعذرينا عاد على اللي جاك.. هذا نهاية الزحف والخبال اللي سويتيه.")
+            },
+            { scene: "1: المغادرة", img: "https://i.postimg.cc/90p6J6Xw/2.jpg", text: "لولو تغادر الباحة، متجهة نحو المجهول في الرياض بقلب مثقل." },
+            { scene: "2: مشوار الرياض", img: "https://i.postimg.cc/qRfHRcZd/3.jpg", text: "سيارة كاديلاك سوداء تخرج من المطار، تجوب الطرق السريعة في صمت مريب..." },
+            { scene: "2: مشوار الرياض", img: "https://i.postimg.cc/HxG1x0Pg/4.jpg", text: "تدخل طريقاً رملياً بين المزارع وتتوقف عند بيت ريفي متهالك." },
+            { scene: "2: مشوار الرياض", img: "https://i.postimg.cc/26pN6dXY/5.jpg", text: "مشعل يتوقف أمام الباب، يستند على عصاه المعدنية وينظر للأفق البعيد." },
+            { scene: "2: مشوار الرياض", img: "https://i.postimg.cc/Y9cB9NyS/6.jpg", text: getChar("مشعل", "meshal-style", "يا ولد.. أبوك موجود؟") + getChar("الطفل", "zero-style", "إيه حياك.. تفضل الوالد داخل.") },
+            { scene: "3: نذر الحرب", img: "https://i.postimg.cc/hjFRj83t/7-(2).jpg", text: "مشعل يغادر البيت الريفي متجهاً للمطار لينهي ما بدأه." },
+            { scene: "3: نذر الحرب", img: "https://i.postimg.cc/qRfHRcZR/8-(2).jpg", text: getChar("مشعل", "meshal-style", "جايك ياسديم ... جايك شي ماراح يخليك تنامين الليل") },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/vTzJ3J85/9-(2).jpg", text: getChar("عبدالله", "abdullah-style", "وين ذا الشايب الله يعله") },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/L5TcNc4P/10-(2).jpg", text: "عبدالله يلمح لوحة خشبية غريبة معلقة على جدار متهدم." },
+            { 
+                scene: "4: عقلة الصقور (لغز 1)", 
+                img: "https://i.postimg.cc/wvKYv5bM/11-(2).jpg", 
+                text: "ادخل أرقام البدء والوصل الصحيح باللوحة الظاهرة أمامك لفتح الملف.", 
+                puzzle: { 
+                    ans: ["2/7", "(2/7)", "2/9", "(2/9)"], 
+                    hintText: "احرص تكون الاجابة بالأرقام الإنجليزية وبالصيغة التالية 0/0", 
+                    afterText: getChar("عبدالله", "abdullah-style", "أشكر أمك ياشيخة") 
+                } 
+            },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/7hVFmFPT/12-(2).jpg", text: "عبدالله يصور اللوحة ويرسلها لمايا لفك التشفير." },
+            { 
+                scene: "4: عقلة الصقور (لغز 2)", 
+                img: "https://i.postimg.cc/3rFQ8vXq/13-(2).jpg", 
+                text: "رتب الحروف بالطريقة الصحيحة ليصل عبدالله إلى وجهته السرية.", 
+                puzzle: { ans: ["after 2 kilometers left", "after2kilometersleft"], hintText: "رتبها بطريقة تصبح مفهومة (بالإنجليزي)", afterText: getChar("عبدالله", "abdullah-style", "طبعااا هذا الكلام") } 
+            },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/MTkJT0rM/14-(2).jpg", text: getChar("عبدالله", "abdullah-style", "خلاص أنا وصلت قصر مادري بنشوف وش فيه..") },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/nz8fzKwD/15-(2).jpg", text: "عبدالله يلبس شماغه وبشته ويدخل للقصر وسط حشود المعازيم." },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/44QRf96M/16-(2).jpg", text: getChar("عبدالله", "abdullah-style", "الشايب شكله بيتزوج ، الله يعين العروس") },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/7PnrH21r/17-(2).jpg", text: "صمت مريب يسبق العاصفة داخل ردهات القصر." },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/vBRwB7S9/18-(2).jpg", text: "<div class='text-red-600 font-bold'>فجأة رصاصة غادرة تخترق صدر الشايب وتنهي كل شيء!</div>" },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/ydF4SJwZ/19-(3).jpg", text: "المجرم يهرب لسيارته بسرعة جنونية مخلفاً وراءه الفوضى." },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/nzvbQs6q/20-(2).jpg", text: "عبدالله يقف مصدوماً أمام جثة الشايب الهامدة، الدماء تغطي المكان." },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/ZRrty91x/21-(2).jpg", text: "عبدالله يلحق المجرم ويحصل سيارته واقفة بنص الخط في منطقة مهجورة." },
+            { scene: "4: رصاصة عقلة الصقور", img: "https://i.postimg.cc/9MG5q4vN/22.jpg", text: "عبدالله يطلع من سيارته بحذر ورايح للسيارة الجيب بس يلقاها فاضية مافيها أحد." },
+            { 
+                scene: "4: رصاصة عقلة الصقور", 
+                img: "https://i.postimg.cc/y6yC1Zhz/23.jpg", 
+                text: getChar("عبدالله", "abdullah-style", "ايمان ترا الشايب انقنص قدامي بالقصر ومات ، واللحين انا الحق أثر واحد") + 
+                      getChar("إيمان", "iman-style", "انتبه لنفسك ولا تبلشنا تكفى") 
+            },
+            { scene: "5: جحيم الباحة", img: "https://i.postimg.cc/CMsphqCh/24.jpg", text: "وصول مشعل بسيارة مايباخ فارهة إلى فندق ديار هوم في الباحة." },
+            { 
+                scene: "5: المواجهة", 
+                img: "https://i.postimg.cc/XJwSyZTz/25.jpg", 
+                text: getChar("مشعل", "meshal-style", "شفتي كيف أني أقدر أوصل إلى مكانك بلحظة ياهطف ... وينقالك تشتغلين شغلة محترمة عشان ماحد يشك فيك") + 
+                      getChar("سديم", "sadeem-style", "أنت وش تبي ووش جابك ! حرك الله يصلحك") + 
+                      getChar("مشعل", "meshal-style", "قايلك أنا اعرف كيف أخليك تنطقين")
+            },
+            { scene: "5: جحيم الباحة", img: "https://i.postimg.cc/wMgK5qpV/26.jpg", text: "مشعل يطلع بهدوء من الفندق يتوجه لسيارته المايباخ ، ويركب وهو يكلم مايا بالجوال: \"خليك جاهزة بس اوصل الغرفة وبرسلك الملفات\"" },
+            { scene: "5: جحيم الباحة", img: "https://i.postimg.cc/SRk0LShg/27.jpg", text: "سديم وهي تشيل اغراضها وتطلع من الفندق وهي تركض وكلها غضب من عرفت وجود مشعل." },
+            { scene: "5: جحيم الباحة", img: "https://i.postimg.cc/zDFYzgwf/28.jpg", text: "مشعل يراقب الفندق من بعيد بعيون ثاقبة لا تنام." },
+            { scene: "5: جحيم الباحة", img: "https://i.postimg.cc/WpwcNkmD/29.jpg", text: getChar("مشعل", "meshal-style", "انتبه لنفسك يا عبدالله لا تتهور في منطقة ماتعرفها زين") },
+            { 
+                scene: "6: التشفير (لغز 3)", 
+                img: "https://i.postimg.cc/XNk6jCKB/30.jpg", 
+                text: getChar("مايا", "maya-style", "يابويا إيش هدي العايلة الغريبة يبغوا كل شي ع الجاهز .. خليني أفك الملف دا."), 
+                puzzle: { 
+                    ans: ["virgo in kfshrc"], 
+                    hintText: "طريقة فكها بشفرة معينة", 
+                    afterText: getChar("مايا", "maya-style", "مشعل ألحق .. فكيت الملف! فيه أحد يخطط يقتل شخص اسمه فيرقو في مستشفى التخصصي!"),
+                    afterImg: "https://i.postimg.cc/Vvmy9f8V/31.jpg" 
+                } 
+            }, 
+            { scene: "6: المستشفى", img: "https://i.postimg.cc/mr1GBpV4/32.jpg", text: "صورة لمستشفى الملك فيصل التخصصي بالرياض، حيث تكمن الخطة القادمة." },
+            { scene: "7: ظهور زيرو", img: "https://i.postimg.cc/yxsqh1KB/38.jpg", text: getChar("إيمان", "iman-style", "يا ليل.. وش يبي ذا بعد؟ من وين طلع ذا؟") },
+            { scene: "7: زيرو", img: "https://i.postimg.cc/NF43p3Gv/40.jpg", text: getChar("زيرو", "zero-style", "ايمان الموقع ارسليه لي الحين..") },
+            { scene: "7: الموقع", img: "https://i.postimg.cc/qMBVzvQk/39.jpg", text: "إيمان ترسل اللوكيشن وهي ترتجف قلقاً من القادم." },
+            { scene: "7: قلق", img: "https://i.postimg.cc/rpRLMZgq/41.jpg", text: "إيمان تواجه صعوبة بالنوم بسبب كل الأفلام الي تصير وتقوم تلبس عبايتها وتخرج من البيت." },
+            { scene: "7: زيرو يتسلق", img: "https://i.postimg.cc/L64Kn8v5/44.jpg", text: "زيرو يصل للموقع المتفق عليه ويبدأ بالتسلل بخفة بين الظلال." },
+            { scene: "7: زيرو بالداخل", img: "https://i.postimg.cc/90p6J6Xj/45.jpg", text: "زيرو يفتش في أحد الغرف المظلمة بحثاً عن ملف الحقيقة." },
+            { scene: "7: الملف", img: "https://i.postimg.cc/90p6J6Xc/46.jpg", text: "أخيراً.. يحصل على ملف سري مخبأ بعناية في الخزنة الحديدية." },
+            { scene: "7: المغادرة", img: "https://i.postimg.cc/L5TcNc49/47.jpg", text: "زيرو يغادر المكان بالسيارة مسرعاً قبل أن يكتشف أمره." },
+            { scene: "8: رغدان", img: "https://i.postimg.cc/T1f8jd6S/33.jpg", text: "مشعل جالس يدخن ببرود في غابة رغدان المظلمة ويراقب الموقف." },
+            { scene: "8: رسالة التهديد", img: "https://i.postimg.cc/PJTGbXjg/34.jpg", text: getChar("مشعل", "meshal-style", "(رسالة لسديم) ماشاء الله … الهاتريك كبروا!.") },
+            { scene: "8: الانسحاب", img: "https://i.postimg.cc/kXM3BgwM/36.jpg", text: "مشعل يغادر المنتزه بكل هدوء وثقة المنتصر." },
+            { scene: "8: غضب سديم", img: "https://i.postimg.cc/j2tV6xTT/35.jpg", text: "سديم تصل للمنتزه وتجده فارغاً، وتشتعل غضباً يهدد بحرق كل شيء." },
+            { scene: "8: المواجهة الهاتفية", img: "https://i.postimg.cc/nrp8KFxp/37.jpg", text: getChar("سديم", "sadeem-style", "والله لتندم وأقص رجلك الثانية تفهم !!") + getChar("مشعل", "meshal-style", "ياويل أمها يالعصبية .. الظاهر مابعد شفتي رجلي الثالثة.") },
+            { scene: "9: فلاش باك", img: "https://i.postimg.cc/TY2Mp3Qb/42.jpg", text: getChar("مشعل", "meshal-style", "أبي منك خدمة يازيرو .. لأن هالايام الوضع ملخبط وقاعد اشم ريحة اشياء سيئة قاعدة تحصل.") },
+            { scene: "9: الرد", img: "https://i.postimg.cc/sDfdvgKh/43.jpg", text: getChar("زيرو", "zero-style", "أبشر بي يا مشعل.. أبشر بي.") },
+            { scene: "11: دانكن", img: "https://i.postimg.cc/bNYcswLH/48.jpg", text: "زيرو في مقهى دانكن ينصدم من محتوى الملف المشفر الذي وجده." },
+            { 
+                scene: "الحادي عشر (لغز 4)", 
+                img: "https://i.postimg.cc/28jRVSTG/49.jpg", 
+                text: "اللغز الرابع: ما هي الشفرة النهائية لإكتشاف الحقيقة؟", 
+                puzzle: { 
+                    ans: ["@kuqmt", "meshal"], 
+                    hintText: "ركز على الصفحة الي فيها الحروف, فك الرمز بطريقة معينة تصلك للحل (بالإنجليزي)",
+                    afterText: getChar("زيرو", "zero-style", "مشعل! الرمز طلع اسم مشعل.. السالفة فيها إن كبيرة.")
+                } 
+            },
+            { 
+                scene: "الحادي عشر (لغز 5)", 
+                img: "https://i.postimg.cc/LsgM2QvR/50.jpg", 
+                text: "اللغز الخامس: أين هذا الموقع في الخرائط؟", 
+                puzzle: { 
+                    ans: ["الخفق القديم", "مفرق الخلان"], 
+                    hintText: "فك الأبيات وابحث عن هذه المنطقة بخرائط قوقل (تقع في ضواحي مدينة الرياض) (الأبيات أشارت إلى جزء من اسم المكان) (المكان من كلمتين)",
+                    afterText: getChar("زيرو", "zero-style", "الموقع الخفق القديم وجنبه مفرق الخلان.. لازم أتحرك الحين.")
+                } 
+            },
+            { scene: "11: السباق", img: "https://i.postimg.cc/R0Jz4pG4/51.jpg", text: "زيرو يحاول يسرع يسبق المجرم بخطوة واحدة قبل فوات الأوان." },
+            { 
+                scene: "الخاتمة: يتبع", 
+                img: "https://i.postimg.cc/RZyf8PCX/60.png", 
+                text: "<h2 class='text-center text-4xl font-black italic mb-6 uppercase tracking-tighter'>نهاية الفصل الخامس</h2><p class='text-center text-zinc-400 italic leading-relaxed text-lg bg-black/40 p-6 border-y border-white/10'>خيوط المؤامرة بدأت تلتف حول أعناق الجميع.. بينما يطارد عبدالله شبحاً في طرقات القصيم، يواجه مشعل سديم في عقر دارها. الحقيقة أعمق مما يتخيلون، وملفات 86 تخفي سراً قد يغير مجرى القضية للأبد. هل ينجو زيرو من الفخ؟ أم أن \"جحيم الباحة\" سيحرق الجميع قبل طلوع الفجر؟ نلتقي في الفصل القادم.</p>" 
+            }
+        ];
+
+        window.onload = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await auth.signInWithCustomToken(__initial_auth_token);
+                } else {
+                    await auth.signInAnonymously();
+                }
+
+                if (auth.currentUser) {
+                    const statsDoc = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('stats').doc('global');
+                    statsDoc.get().then(doc => {
+                        if (!doc.exists) statsDoc.set({ visitorsCount: 1 });
+                        else statsDoc.update({ visitorsCount: firebase.firestore.FieldValue.increment(1) });
+                    }).catch(() => {});
+                }
+            } catch (e) { console.warn("Background Auth Init Fail"); }
+            
+            updatePage();
+        };
+
+        window.updateIdentity = () => {
+            const name = document.getElementById('user-name-input').value.trim();
+            currentUser = name || "زائر مجهول";
+            
+            if (currentUser.includes('أدمن') || currentUser.toLowerCase() === 'admin_saud' || currentUser === 'سعود_أدمن') {
+                document.getElementById('admin-trigger').classList.remove('hidden-el');
+            } else {
+                document.getElementById('admin-trigger').classList.add('hidden-el');
+            }
+        };
+
+        window.toggleMusic = () => {
+            const m = document.getElementById('bg-music');
+            const icon = document.getElementById('music-icon');
+            if (isMuted) { 
+                m.play().catch(()=>{}); 
+                icon.innerHTML = '<path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>'; 
+            } else { 
+                m.pause(); 
+                icon.innerHTML = '<path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'; 
+            }
+            isMuted = !isMuted;
+        };
+
+        window.updatePage = () => {
+            const container = document.getElementById('story-container');
+            container.classList.remove('fade-in'); container.classList.add('fade-out');
+            setTimeout(() => {
+                const p = storyData[currentPage];
+                document.getElementById('scene-title').innerText = p.scene;
+                document.getElementById('page-count').innerText = `${String(currentPage + 1).padStart(2, '0')} / ${storyData.length}`;
+                
+                const dBox = document.getElementById('dialogue-box');
+                const pArea = document.getElementById('puzzle-area');
+                const bNext = document.getElementById('btn-next');
+                const hintEl = document.getElementById('puzzle-hint-text');
+                const imgEl = document.getElementById('current-img');
+                
+                if (p.puzzle) {
+                    if (solvedPuzzles.has(currentPage)) { 
+                        pArea.classList.add('hidden-el'); 
+                        bNext.classList.remove('hidden-el'); 
+                        dBox.innerHTML = p.puzzle.afterText || p.text; 
+                        imgEl.src = p.puzzle.afterImg || p.img; 
+                    } else { 
+                        pArea.classList.remove('hidden-el'); 
+                        bNext.classList.add('hidden-el'); 
+                        dBox.innerHTML = p.text; 
+                        imgEl.src = p.img;
+                        hintEl.innerText = p.puzzle.hintText || ""; 
+                        document.getElementById('puzzle-input-field').value = ""; 
+                    }
+                } else { 
+                    pArea.classList.add('hidden-el'); 
+                    bNext.classList.remove('hidden-el'); 
+                    dBox.innerHTML = p.text; 
+                    imgEl.src = p.img;
+                }
+                document.getElementById('btn-back').style.visibility = currentPage === 0 ? "hidden" : "visible";
+                container.classList.remove('fade-out'); container.classList.add('fade-in');
+                window.scrollTo(0, 0);
+            }, 300);
+        };
+
+        window.nextPage = () => {
+            if (currentPage < storyData.length - 1) { 
+                currentPage++; 
+                updatePage(); 
+            } else { 
+                alert("انتهى الفصل الخامس بنجاح."); 
+            }
+        };
+
+        window.prevPage = () => { if (currentPage > 0) { currentPage--; updatePage(); } };
+
+        window.checkPuzzle = async () => {
+            const val = document.getElementById('puzzle-input-field').value.trim().toLowerCase();
+            const p = storyData[currentPage];
+            if (p.puzzle.ans.some(a => a.toLowerCase() === val)) {
+                if (currentPage === 10 && !solvedPuzzles.has(currentPage)) { 
+                    try {
+                        const finishersRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('finishers');
+                        await finishersRef.add({ 
+                            name: currentUser, 
+                            puzzle: "اللغز الأول",
+                            time: firebase.firestore.FieldValue.serverTimestamp() 
+                        });
+                    } catch(e){}
+                }
+                solvedPuzzles.add(currentPage); 
+                updatePage(); 
+            } else { alert("خطأ! ركز في تفاصيل الملف."); }
+        };
+
+        window.toggleAdminView = async () => {
+            const m = document.getElementById('admin-modal');
+            if (m.classList.contains('hidden-el')) {
+                m.classList.remove('hidden-el');
+                try {
+                    const statsDoc = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('stats').doc('global');
+                    const s = await statsDoc.get();
+                    document.getElementById('stat-visitors').innerText = s.data()?.visitorsCount || 0;
+                    
+                    const finishersRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('finishers');
+                    const f = await finishersRef.get();
+                    const list = document.getElementById('finishers-list');
+                    list.innerHTML = "";
+                    const sorted = f.docs.map(d => d.data()).sort((a,b) => (a.time?.seconds || 0) - (b.time?.seconds || 0));
+                    if(sorted.length === 0) {
+                        list.innerHTML = "<p class='text-zinc-600 italic text-center'>لا يوجد محققون تمكنوا من الحل حتى الآن...</p>";
+                    } else {
+                        sorted.forEach((x, i) => { 
+                            list.innerHTML += `<div class='p-3 border-b border-zinc-800 flex justify-between items-center hover:bg-zinc-900 transition-colors'><span>#${i+1} - <strong class="text-white">${x.name}</strong></span><span class='text-[10px] text-zinc-500 uppercase font-bold tracking-widest bg-zinc-800 px-2 py-1 rounded'>SOLVED</span></div>`; 
+                        });
+                    }
+                } catch(e){ document.getElementById('stat-visitors').innerText = "OFFLINE"; }
+            } else { m.classList.add('hidden-el'); }
+        };
+    </script>
+</body>
+</html>
